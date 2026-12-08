@@ -1,0 +1,16 @@
+# the built binary
+/cmp-08-composition-filer
+/cmp-08-composition-filer.exe
+
+# the ledger — a business's turnover and GSTIN, never commit it
+*-data.json
+*-data.json.tmp-*
+CMP-08-*.json
+GSTR-4-*.json
+
+# editor and OS litter
+.DS_Store
+*.swp
+*~
+.idea/
+.vscode/

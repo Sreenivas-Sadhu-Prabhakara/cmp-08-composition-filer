@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+<title>CMP-08 Composition Filer · Open MSME</title>
+<meta name="description" content="A free, single-binary tool for GST composition dealers in India: enter each quarter's turnover, get the composition tax, the CMP-08 and the annual GSTR-4 laid out line by line, interest and late fees, and a warning as turnover nears the ₹1.5 crore cap.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> CMP-08 Composition Filer <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Retail · India · GST composition scheme</p>
+    <h1>Quarterly CMP-08 and annual GSTR-4, worked out from your sales total</h1>
+    <p class="lede">A composition dealer's quarterly return needs little more than one number: the quarter's turnover. This tool takes that number, works out the tax, lays out the CMP-08 and the year's GSTR-4 line by line for you to copy onto the GST portal, and warns you before the year's turnover takes you over the scheme's cap.</p>
+    <div class="who">
+      <span class="pill">Kirana stores and small retailers under the ₹1.5 crore cap</span>
+      <span class="pill reg">CGST Act 2017 s. 10, 50, 170 · CGST Rules r. 7, 62 · CMP-08 · GSTR-4</span>
+      <span class="pill">One binary, runs on your own machine</span>
+    </div>
+  </section>
+
+  <div class="prose">
+
+    <h2>What it does</h2>
+    <ol class="steps">
+      <li><strong>Works out the quarter's tax.</strong> Taxable sales × the composition rate, split equally into CGST and SGST/UTGST, each rounded to the rupee. For a trader, exempt sales (loose grain, fresh vegetables, milk) are reported but carry no tax; for a manufacturer or restaurant they are part of the base.</li>
+      <li><strong>Lays out the CMP-08.</strong> The four lines of the summary — outward supplies including exempt, inward supplies under reverse charge, tax payable, interest — across IGST, CGST, SGST/UTGST and cess, with the due date and whether you are on time.</li>
+      <li><strong>Adds interest when you pay late.</strong> 18% a year on the tax, for each day past the due date. If a quarter is still unpaid, it shows the interest to today.</li>
+      <li><strong>Prepares the GSTR-4.</strong> The year's liability quarter by quarter from your CMP-08s, the rate-wise outward supplies, what was paid, what is still owed, and the late fee if the return goes in after the due date.</li>
+      <li><strong>Watches the cap.</strong> A running total of the year's aggregate turnover against the cap, warnings at 80% and 90%, a projection of where the year will close at the pace so far, and — if you cross it — what changes and from when.</li>
+    </ol>
+
+    <h2>Worked example</h2>
+    <p>A kirana in Maharashtra on the composition scheme, April–June 2025: taxable sales ₹12,34,567.89, exempt sales ₹3,00,000. The CMP-08 was due on 18 July 2025 and was paid on 28 July.</p>
+    <pre>Tax base (taxable sales only, for a trader)  ₹12,34,567.89
+CGST 0.5%  = ₹6,172.84  → rounded  ₹6,173
+SGST 0.5%  = ₹6,172.84  → rounded  ₹6,173
+Tax payable                         ₹12,346
+Paid 10 days late: interest 18% a year
+  CGST ₹6,173 × 18% × 10/365 = ₹30.44 → ₹30
+  SGST                                ₹30
+Total to pay                        ₹12,406
+
+CMP-08 line 1, outward supplies incl. exempt: value ₹15,34,567.89</pre>
+    <p>The same figures, for each quarter, feed the GSTR-4 summary, and every quarter's turnover moves the cap meter.</p>
+
+    <h2>The rules it implements</h2>
+    <p><strong>The composition levy</strong> — CGST Act 2017, section 10, and CGST Rules 2017, rule 7. A trader pays 1% of the turnover of taxable supplies in the State (0.5% CGST + 0.5% SGST); a manufacturer 1% of turnover in the State; a restaurant 5%. A service provider who takes the section 10(2A) option (Notification 2/2019-Central Tax (Rate)) pays 6% with a ₹50 lakh limit.</p>
+    <p><strong>The cap</strong> — the scheme is open to a person whose aggregate turnover in the preceding financial year did not exceed ₹1.5 crore (section 10(1); Notification 14/2019-Central Tax), lower in certain special category States. The option lapses from the day the year's aggregate turnover crosses the limit (section 10(3)), and the change is intimated on GST CMP-04 (rule 6(2)). Aggregate turnover (section 2(6)) counts taxable and exempt supplies across every registration on the same PAN, and not inward supplies under reverse charge.</p>
+    <p><strong>The returns</strong> — rule 62: CMP-08 by the 18th of the month after each quarter, and the annual GSTR-4 after the year (30 June from FY 2024-25; 30 April for earlier years).</p>
+    <p><strong>Interest and rounding</strong> — interest on tax paid late under section 50 at 18% a year; every amount payable rounded to the nearest rupee under section 170.</p>
+    <div class="note"><p>Every rate, the cap, the warning levels, both due dates, the interest rate and the GSTR-4 late fee (₹50 a day, ₹20 for a nil return, capped at ₹2,000 and ₹500 by default) are editable in the tool, because they change by notification. Check current rules on the GST portal before you pay.</p></div>
+
+    <h2>Install &amp; run</h2>
+    <p>One binary, nothing outside the Go standard library. With Go 1.25 or later:</p>
+    <pre>git clone https://github.com/Sreenivas-Sadhu-Prabhakara/cmp-08-composition-filer
+cd cmp-08-composition-filer
+go build -o cmp-08-composition-filer .
+./cmp-08-composition-filer
+# then open http://127.0.0.1:8080/
+
+# a different port or data file
+./cmp-08-composition-filer -addr 127.0.0.1:8137 -data ~/gst/composition.json
+
+# run the tests
+go test ./...</pre>
+    <p>It binds to the loopback address, keeps everything in one JSON file written with owner-only permissions, and makes <strong>no outbound network call of any kind</strong>. The CMP-08 and GSTR-4 downloads are JSON worksheets laid out like the forms, for your records and for copying onto the portal — they are not the GST offline-tool upload format.</p>
+
+    <h2>Features</h2>
+    <div class="featgrid">
+      <div class="feat"><h3>Four categories</h3><p>Trader, manufacturer, restaurant and the section 10(2A) service option, each with its own rate, base and cap.</p></div>
+      <div class="feat"><h3>Exact money</h3><p>Amounts are held in whole paise and rounded to the rupee per head, as section 170 requires. No floating point touches a rupee.</p></div>
+      <div class="feat"><h3>Reverse charge</h3><p>The rare purchase on which the dealer pays the tax goes on CMP-08 line 2, at the normal rate you enter.</p></div>
+      <div class="feat"><h3>Cap early warning</h3><p>Headroom left, the share of the cap used, and where the year will close at this pace.</p></div>
+      <div class="feat"><h3>GSTIN check</h3><p>The fifteenth character of a GSTIN is a check character; a typo is caught before it is saved.</p></div>
+      <div class="feat"><h3>Print and download</h3><p>Each CMP-08 and the GSTR-4 download as JSON; the whole year prints as one sheet.</p></div>
+    </div>
+
+    <h2>What it does not do</h2>
+    <div class="note">
+      <p>It files nothing and connects to no government system: you log in to the GST portal and enter the figures yourself. It does not work out the normal-scheme tax for the part of a year after the cap is crossed, does not check whether your goods are ones a composition dealer may not deal in, does not test the other conditions of the scheme (no inter-State outward supplies of goods, no e-commerce supplies of goods, the limit on other services), and does not prepare the inward-supplies tables of GSTR-4 from your purchase register. It is not tax advice.</p>
+    </div>
+
+  </div>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span><a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a></span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+</body>
+</html>

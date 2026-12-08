@@ -1,0 +1,68 @@
+/* CMP-08 Composition Filer — the few components the shared kit does not carry:
+   status chips, the cap meter, the count strip and the quarter cards. Built from
+   the kit's tokens so light and dark both work. */
+
+.panel { margin: 22px 0; }
+.panel p.hint { font-size: .85rem; color: var(--ink-3); max-width: 72ch; margin: 0 0 12px; }
+h3.sub { margin: 22px 0 6px; font-size: .98rem; }
+input[type=date] { width: 100%; font: inherit; font-size: .95rem; padding: 10px 13px; border-radius: 9px;
+  border: 1px solid var(--line-2); background: var(--surface); color: var(--ink); }
+.row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+@media (max-width: 720px) { .row3, .row2 { grid-template-columns: 1fr; } }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+label.check { display: flex; gap: 8px; align-items: flex-start; font-size: .88rem; font-weight: 500; color: var(--ink-2); padding-top: 26px; }
+label.check input { margin-top: 4px; }
+.topbar .datafile { max-width: 28ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 720px) { .topbar .datafile { display: none; } }
+
+.flash { font-size: .88rem; border-radius: 8px; padding: 10px 14px; margin: 18px 0 0;
+  border: 1px solid var(--line); background: var(--surface-2); color: var(--ink-2); }
+.flash[data-level="bad"] { border-left: 3px solid var(--bad); color: var(--bad); }
+.flash[data-level="ok"] { border-left: 3px solid var(--ok); color: var(--ok); }
+
+.yearline { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 22px 0 0; }
+.yearline .field { margin: 0; }
+
+.meter { height: 12px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); overflow: hidden; margin: 0 0 14px; }
+.meter span { display: block; height: 100%; background: var(--ok); }
+.meter span.amber { background: var(--warn); }
+.meter span.red { background: var(--bad); }
+
+.counts { display: flex; gap: 10px; flex-wrap: wrap; margin: 0 0 14px; }
+.counts .c { flex: 1 1 150px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2); padding: 10px 12px; }
+.counts .c .n { font-size: 1.2rem; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.counts .c .l { font-size: .72rem; color: var(--ink-3); text-transform: uppercase; letter-spacing: .04em; }
+.counts .c.red { border-left: 3px solid var(--bad); } .counts .c.red .n { color: var(--bad); }
+.counts .c.amber { border-left: 3px solid var(--warn); } .counts .c.amber .n { color: var(--warn); }
+.counts .c.green { border-left: 3px solid var(--ok); } .counts .c.green .n { color: var(--ok); }
+
+.messages { margin: 0 0 16px; padding-left: 18px; font-size: .9rem; }
+.messages li { margin: 4px 0; color: var(--ink-2); }
+.messages li.bad { color: var(--bad); }
+.messages li.warn { color: var(--warn); }
+.messages li.ok { color: var(--ok); }
+
+.chip { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: .72rem; font-weight: 500;
+  padding: 3px 8px; border-radius: 6px; white-space: nowrap; vertical-align: middle; margin-left: 6px;
+  border: 1px solid var(--line-2); background: var(--surface-2); color: var(--ink-2); letter-spacing: 0; }
+.chip::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: var(--ink-3); }
+.chip.red { color: var(--bad); } .chip.red::before { background: var(--bad); }
+.chip.amber { color: var(--warn); } .chip.amber::before { background: var(--warn); }
+.chip.green { color: var(--ok); } .chip.green::before { background: var(--ok); }
+
+.quarters { display: grid; gap: 18px; }
+.quarters > *, .yearline > * { min-width: 0; }
+.quarter { border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; border-top: 3px solid var(--tool); }
+.quarter h3 { margin: 0 0 2px; font-size: 1rem; }
+.due { font-size: .85rem; color: var(--ink-3); margin: 0 0 12px; }
+details.rc { margin: 0 0 6px; font-size: .9rem; }
+details.rc summary { cursor: pointer; color: var(--ink-2); margin-bottom: 10px; }
+.tablewrap { overflow-x: auto; margin-top: 14px; }
+.breakdown.cmp td:first-child { min-width: 16ch; }
+.workings, .qnote { font-size: .82rem; color: var(--ink-3); margin: 8px 0 0; }
+.qnote { color: var(--warn); }
+
+@media print {
+  form, .btnrow, #h-params, #params-form, .yearline, .flash { display: none !important; }
+  .quarter { break-inside: avoid; }
+}

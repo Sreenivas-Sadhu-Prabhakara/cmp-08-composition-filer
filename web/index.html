@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; connect-src 'self'">
+<meta name="robots" content="noindex, nofollow">
+<title>CMP-08 Composition Filer · Open MSME</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> CMP-08 Composition Filer <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <span class="tag datafile" id="data-file" title="Where your figures are stored"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Retail · India · GST composition scheme</p>
+    <h1>Quarterly CMP-08 and annual GSTR-4, worked out from your sales total</h1>
+    <p class="lede">Type in each quarter's turnover. The tool works out the composition tax, lays out the CMP-08 and the year's GSTR-4 line by line for you to copy onto the GST portal, adds interest if you paid late, and warns you as the year's turnover nears the scheme's cap.</p>
+    <div class="who">
+      <span class="pill">Kirana and small retailers on the composition scheme</span>
+      <span class="pill reg">CGST Act 2017 s. 10 · CGST Rules r. 7, r. 62 · CMP-08 · GSTR-4</span>
+      <span class="pill">Runs on your machine</span>
+    </div>
+  </section>
+
+  <p class="flash" id="flash" role="status" aria-live="polite" hidden></p>
+
+  <section class="card panel" aria-labelledby="h-business">
+    <h2 id="h-business">Your business</h2>
+    <form id="business-form">
+      <div class="row2">
+        <div class="field">
+          <label for="b-name">Legal name</label>
+          <div class="inp"><input type="text" id="b-name" autocomplete="organization"></div>
+        </div>
+        <div class="field">
+          <label for="b-gstin">GSTIN <span class="hint">checked for its check character only</span></label>
+          <div class="inp"><input type="text" id="b-gstin" maxlength="15" spellcheck="false" autocapitalize="characters"></div>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="b-category">Composition category</label>
+          <select id="b-category"></select>
+        </div>
+        <div class="field">
+          <label class="check"><input type="checkbox" id="b-special"> Registered in a special category State with the lower ₹75 lakh goods cap <span class="hint">check current rules</span></label>
+        </div>
+      </div>
+      <div class="btnrow"><button class="btn primary" type="submit">Save business</button></div>
+    </form>
+  </section>
+
+  <div class="yearline">
+    <div class="field">
+      <label for="fy">Financial year</label>
+      <select id="fy"></select>
+    </div>
+    <div class="field">
+      <label for="asof">Work statuses out as on <span class="hint">default today</span></label>
+      <div class="inp"><input type="date" id="asof"></div>
+    </div>
+  </div>
+
+  <section class="card panel" aria-labelledby="h-cap">
+    <h2 id="h-cap">Turnover cap</h2>
+    <div class="meter" id="cap-meter" role="img"><span id="cap-bar"></span></div>
+    <div class="counts" id="cap-counts"></div>
+    <ul class="messages" id="cap-messages"></ul>
+    <form id="year-form">
+      <div class="row3">
+        <div class="field">
+          <label for="y-preceding">Last year's aggregate turnover <span class="hint">decides eligibility</span></label>
+          <div class="inp has-pre"><span class="pre">₹</span><input type="text" inputmode="decimal" id="y-preceding"></div>
+        </div>
+        <div class="field">
+          <label for="y-other">Turnover this year on other GSTINs, same PAN</label>
+          <div class="inp has-pre"><span class="pre">₹</span><input type="text" inputmode="decimal" id="y-other"></div>
+        </div>
+        <div class="field">
+          <label for="y-gstr4">GSTR-4 filed on <span class="hint">leave empty until filed</span></label>
+          <div class="inp"><input type="date" id="y-gstr4"></div>
+        </div>
+      </div>
+      <div class="btnrow"><button class="btn ghost" type="submit">Save year details</button></div>
+    </form>
+  </section>
+
+  <section class="card panel" aria-labelledby="h-quarters">
+    <h2 id="h-quarters">Quarterly CMP-08</h2>
+    <p class="hint">Enter each quarter's totals from your sales and purchase registers. Save a quarter to see its CMP-08. A CMP-08 is due even for a quarter with no sales — file it as nil.</p>
+    <div class="quarters" id="quarters"></div>
+  </section>
+
+  <section class="card panel" aria-labelledby="h-gstr4">
+    <h2 id="h-gstr4">Annual GSTR-4</h2>
+    <div id="gstr4"></div>
+  </section>
+
+  <section class="card panel" aria-labelledby="h-params">
+    <h2 id="h-params">Rates and dates</h2>
+    <p class="hint">Every figure the arithmetic uses. They change by notification, so each is yours to correct. Changing the category above resets the rate and cap to that category's starting figures.</p>
+    <form id="params-form">
+      <div class="row3">
+        <div class="field"><label for="p-rate">Composition rate, % <span class="hint">split equally CGST / SGST</span></label><div class="inp has-suf"><input type="text" inputmode="decimal" id="p-rate"><span class="suf">%</span></div></div>
+        <div class="field"><label for="p-limit">Turnover cap</label><div class="inp has-pre"><span class="pre">₹</span><input type="text" inputmode="decimal" id="p-limit"></div></div>
+        <div class="field"><label class="check"><input type="checkbox" id="p-exempt"> Tax exempt supplies too</label></div>
+      </div>
+      <div class="row3">
+        <div class="field"><label for="p-watch">First warning at % of cap</label><div class="inp"><input type="number" id="p-watch" min="1" max="98"></div></div>
+        <div class="field"><label for="p-near">Second warning at % of cap</label><div class="inp"><input type="number" id="p-near" min="2" max="99"></div></div>
+        <div class="field"><label for="p-interest">Interest on late tax, % a year</label><div class="inp has-suf"><input type="text" inputmode="decimal" id="p-interest"><span class="suf">%</span></div></div>
+      </div>
+      <div class="row3">
+        <div class="field"><label for="p-cmpday">CMP-08 due day of the month after the quarter</label><div class="inp"><input type="number" id="p-cmpday" min="1" max="28"></div></div>
+        <div class="field"><label for="p-g4month">GSTR-4 due month after the year</label><div class="inp"><input type="number" id="p-g4month" min="1" max="12"></div></div>
+        <div class="field"><label for="p-g4day">GSTR-4 due day</label><div class="inp"><input type="number" id="p-g4day" min="1" max="31"></div></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="p-fee">GSTR-4 late fee per day / cap <span class="hint">CGST + SGST together · check current rules</span></label>
+          <div class="pair"><div class="inp has-pre"><span class="pre">₹</span><input type="text" inputmode="decimal" id="p-fee" aria-label="Late fee per day"></div><div class="inp has-pre"><span class="pre">₹</span><input type="text" inputmode="decimal" id="p-feecap" aria-label="Late fee cap"></div></div></div>
+        <div class="field"><label for="p-feenil">Nil return: per day / cap</label>
+          <div class="pair"><div class="inp has-pre"><span class="pre">₹</span><input type="text" inputmode="decimal" id="p-feenil" aria-label="Nil-return late fee per day"></div><div class="inp has-pre"><span class="pre">₹</span><input type="text" inputmode="decimal" id="p-feecapnil" aria-label="Nil-return late fee cap"></div></div></div>
+      </div>
+      <div class="btnrow">
+        <button class="btn primary" type="submit">Save rates and dates</button>
+        <button class="btn ghost" type="button" id="p-reset">Back to the starting figures</button>
+      </div>
+    </form>
+  </section>
+
+  <div class="note">
+    <p><strong>A preparation aid, not a filing service.</strong> It files nothing and connects to nothing: you copy the figures onto the GST portal yourself. Its starting rates, cap and due dates are the ones we understand to apply; they change by notification, so check current rules on the portal before you pay. It knows only what you typed in.</p>
+  </div>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span><a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a></span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
