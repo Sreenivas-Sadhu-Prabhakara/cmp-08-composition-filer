@@ -52,6 +52,7 @@ Composition-scheme kirana stores and small retailers under the ₹1.5 crore turn
 | Goods may be sold through an e-commerce operator that collects tax at source, within the State only, since 1 October 2023; services through one may not | CGST Act s. 10(2)(d) and 10(2A)(c), in force by [Notification 28/2023-Central Tax](https://gstcouncil.gov.in/sites/default/files/2024-05/gst-ct-28-2023.pdf); operator's duties in [Notification 36/2023-Central Tax](https://gstcouncil.gov.in/sites/default/files/2024-05/gst-ct-36-2023.pdf) | Stated under Scope, **not checked** |
 | CMP-08 by the 18th of the month after the quarter | CGST Rules r. 62 | Default day, **editable** |
 | GSTR-4 by 30 June after the year from FY 2024-25; by 30 April up to FY 2023-24 | CGST Rules [r. 62(1)](https://taxinformation.cbic.gov.in/content/html/tax_repository/gst/rules/cgst_rules/active/chapter8/rule62_v1.00.html), proviso added by [Notification 12/2024-Central Tax](https://www.gstcouncil.gov.in/sites/default/files/2024-09/central-tax-12-2024-11072024.pdf), 10 July 2024 | Picked by financial year; both dates **editable**. Extensions for single years are not built in |
+| A GSTR-4 can no longer be filed three years after its due date | Finance Act 2023, in force from 1 October 2023; [GSTN advisory of 29 October 2025](https://services.gst.gov.in/services/advisoryandreleases/read/540), applied on the portal from December 2025 | Said beside an unfiled GSTR-4 that old |
 | Interest on tax paid late, 18% a year | CGST Act s. 50(1) | Default, **editable** |
 | Tax and interest rounded to the nearest rupee (50 paise and up rounds up) | CGST Act s. 170 | Every amount payable |
 | GSTR-4 late fee: ₹50/day (₹20 nil), capped at ₹2,000 (₹500 nil), CGST + SGST together | CGST Act s. 47, as reduced by notification | Default, **editable — check current rules** |
@@ -84,8 +85,8 @@ Data stays on your machine: one JSON file (owner-only permissions, written atomi
 ## Changes on 22 December 2026
 
 - CMP-08 and GSTR-4 have the lines in force from 1 November 2026. Statements filed earlier keep the old layout and the same figures.
-- Sales on which an app pays the GST have their own field. If you run a restaurant and had put them under taxable sales, the tax for those quarters was too high: open the quarter and move them.
-- GSTR-4 for FY 2023-24 and earlier is counted late from 30 April. The tool used 30 June for every year, so its late fee for those years was too low. If you had typed another due date yourself, that date stays in force for every year.
+- Sales on which an app pays the GST have their own field. If you run a restaurant and had put them under taxable sales, the tax for those quarters was too high: open the quarter and move them. The tool then shows what was due, not what you paid. If you filed with app sales on line 1, you paid more than "Paid through CMP-08" says: ask a tax adviser about the difference.
+- GSTR-4 for FY 2023-24 and earlier is counted late from 30 April. The tool used 30 June for every year, so its late fee for those years was too low. If you had typed another due date yourself, that date stays in force for every year, and the GSTR-4 says so beside the date. Check it under Rates and dates.
 
 ## Licence
 

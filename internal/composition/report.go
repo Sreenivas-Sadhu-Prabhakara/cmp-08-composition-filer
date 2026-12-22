@@ -153,7 +153,7 @@ const newLinesNote = "These are the lines in force from 1 November 2026 (Notific
 
 // oldECONote explains what happened to eco on a form that had no line for it.
 func oldECONote(eco Paise) string {
-	return fmt.Sprintf("%s of sales on which an operator pays the GST is left out of line 1 and of the tax, because the form had no line for it before 1 November 2026. It counts towards your turnover.", eco.Indian())
+	return fmt.Sprintf("%s of sales on which an operator pays the GST is left out of line 1 of the CMP-08 and of the tax, because the form had no line for it before 1 November 2026. That is this tool's reading, not an official instruction. It counts towards your turnover. If you filed with these sales on line 1, you paid more tax than shown here: ask a tax adviser about the difference.", eco.Indian())
 }
 
 // CMP08For computes quarter q of the year as it stands on asOf.
@@ -236,18 +236,17 @@ func (l *Ledger) CMP08For(fy FY, q int, asOf time.Time) CMP08 {
 	out.Lines = formLines(isNew, out.Outward, out.Services, out.ECO, out.ReverseCharge, out.TaxPayable, out.Interest, done)
 	if isNew {
 		out.Notes = append(out.Notes, newLinesNote)
-		if in.Own() > 0 && in.ServicesTaxable == nil && in.ServicesExempt == nil {
-			where := "goods, on line 1"
-			if out.Services.Value > 0 {
-				where = "services, on line 1(a)"
-			}
-			out.Notes = append(out.Notes, "You have not said how much of these sales was services. All of it is shown as "+where+".")
+		if which := in.unsaid(); which != "" {
+			out.Notes = append(out.Notes, "You have not said how much of "+which+" was services. All of it is shown as "+assumedLine(l.Business.Category)+".")
 		}
 	} else {
 		out.OldOutward = &out.Outward
 		if out.ECO > 0 {
 			out.Notes = append(out.Notes, oldECONote(out.ECO))
 		}
+	}
+	if (l.Business.Category == Trader || l.Business.Category == Manufacturer) && out.ECO > 0 {
+		out.Notes = append(out.Notes, fmt.Sprintf("No composition tax is charged on the %s of app sales. That is right for services only. If any of it was goods sold through an app or marketplace, you owe the tax on them: enter them under taxable sales.", out.ECO.Indian()))
 	}
 	if l.Business.Category == Restaurant && in.Own() > 0 && in.ECOServices == nil && !fy.QuarterEnd(q).Before(RestaurantECOFrom) {
 		out.Notes = append(out.Notes, "If these sales include orders through a food app that pays the GST itself, the tax shown is too high. Take them out of the sales and enter them under app sales; enter 0 if there were none.")
@@ -421,7 +420,8 @@ func (l *Ledger) GSTR4For(fy FY, asOf time.Time) GSTR4 {
 	out.Due = due.Format("2006-01-02")
 
 	var outward, services Row
-	var eco Paise
+	var eco, oldECO Paise
+	var unsaid []string
 	rate := RateRow{RatePct: pct(p.RateBP)}
 	out.Total.Period = "Total " + fy.String()
 	for q := 1; q <= 4; q++ {
@@ -442,6 +442,12 @@ func (l *Ledger) GSTR4For(fy FY, asOf time.Time) GSTR4 {
 		outward = Row{outward.Value + c.Outward.Value, outward.Heads.Plus(c.Outward.Heads)}
 		services = Row{services.Value + c.Services.Value, services.Heads.Plus(c.Services.Heads)}
 		eco += c.ECO
+		if c.OldOutward != nil {
+			oldECO += c.ECO
+		}
+		if y.Quarters[q-1].unsaid() != "" {
+			unsaid = append(unsaid, QuarterLabel(q))
+		}
 		rate.Value += c.Base
 		rate.CGST += c.Outward.CGST
 		rate.SGST += c.Outward.SGST
@@ -464,11 +470,17 @@ func (l *Ledger) GSTR4For(fy FY, asOf time.Time) GSTR4 {
 		payable := Row{outward.Value + out.ReverseCharge.Value, out.Total.Tax}
 		out.Lines = formLines(true, outward, services, eco, out.ReverseCharge, payable, out.Total.Interest, out.Paid)
 		out.Warnings = append(out.Warnings, newLinesNote)
-	} else if eco > 0 {
-		out.Warnings = append(out.Warnings, oldECONote(eco))
+		if len(unsaid) > 0 {
+			out.Warnings = append(out.Warnings, "You have not said how much of the sales in "+strings.Join(unsaid, ", ")+" was services. Table 5 shows that part as "+assumedLine(l.Business.Category)+". Enter the services in those quarters.")
+		}
 	}
-	if fy <= LastOldGSTR4Year {
-		out.Warnings = append(out.Warnings, "GSTR-4 for years up to "+LastOldGSTR4Year.String()+" was due on 30 April. This tool used 30 June for them until December 2026, so its late fee was too low. If the date was extended for this year, change it under Rates and dates.")
+	if oldECO > 0 {
+		out.Warnings = append(out.Warnings, oldECONote(oldECO))
+	}
+	if rule := fy.GSTR4Due(DefaultParams(l.Business.Category, false)); !due.Equal(rule) {
+		out.Warnings = append(out.Warnings, fmt.Sprintf("The due date %s comes from your own setting under Rates and dates. The rule for this year is %s, unless it was extended.", due.Format("2 January 2006"), rule.Format("2 January 2006")))
+	} else if fy <= LastOldGSTR4Year {
+		out.Warnings = append(out.Warnings, "GSTR-4 for years up to "+LastOldGSTR4Year.String()+" was due on 30 April. This tool used 30 June for them until December 2026, so its late fee could be too low. If the date was extended for this year, change it under Rates and dates.")
 	}
 	out.Balance = Heads{
 		out.Payable.IGST - out.Paid.IGST, out.Payable.CGST - out.Paid.CGST,
@@ -493,6 +505,9 @@ func (l *Ledger) GSTR4For(fy FY, asOf time.Time) GSTR4 {
 	case asOf.After(due):
 		out.DaysLate = DaysLate(due, asOf)
 		out.Status = StatusOverdue
+		if asOf.After(due.AddDate(ReturnBarYears, 0, 0)) {
+			out.Warnings = append(out.Warnings, "This return was due more than three years ago, so the portal no longer accepts it (GSTN advisory, 29 October 2025). Ask your GST officer whether it can be opened again.")
+		}
 	default:
 		out.Status = StatusDue
 	}

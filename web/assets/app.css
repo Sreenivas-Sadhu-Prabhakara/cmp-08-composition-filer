@@ -59,6 +59,14 @@ details.rc { margin: 0 0 6px; font-size: .9rem; }
 details.rc summary { cursor: pointer; color: var(--ink-2); margin-bottom: 10px; }
 .tablewrap { overflow-x: auto; margin-top: 14px; }
 .breakdown.cmp td:first-child { min-width: 16ch; }
+@media screen and (max-width: 720px) {
+  .breakdown thead { display: none; }
+  .breakdown tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .breakdown td, .breakdown tr.total td { display: flex; justify-content: space-between; gap: 12px; padding: 2px 4px; border: 0; }
+  .breakdown td:first-child { font-weight: 600; }
+  .breakdown td:empty { display: none; }
+  .breakdown td[data-label]::before { content: attr(data-label); color: var(--ink-3); font-family: var(--sans); font-weight: 400; }
+}
 .workings, .qnote { font-size: .82rem; color: var(--ink-3); margin: 8px 0 0; }
 .qnote { color: var(--warn); }
 

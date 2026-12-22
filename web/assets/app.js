@@ -205,7 +205,7 @@
   var SPLITFIELDS = [
     ["servicesTaxable", "Services in the taxable sales", "part of the figure above"],
     ["servicesExempt", "Services in the exempt sales", "part of the figure above"],
-    ["ecoServices", "App sales on which the app pays the GST", "not in the figures above; no tax for you, but counted in turnover"]
+    ["ecoServices", "App sales on which the app pays the GST", "services only, such as restaurant orders on a food app; not in the figures above. Goods sold through an app stay in taxable sales"]
   ];
   var RCFIELDS = [
     ["rcValue", "Value of purchases under reverse charge"],
@@ -228,6 +228,14 @@
     box.appendChild(input);
     f.appendChild(box);
     return f;
+  }
+
+  /* On a phone each row is stacked, so every cell carries its column's name. */
+  function labelCells(table) {
+    var heads = table.tHead.rows[0].cells;
+    Array.prototype.forEach.call(table.tBodies[0].rows, function (tr) {
+      Array.prototype.forEach.call(tr.cells, function (td, i) { if (i && td.colSpan === 1) td.setAttribute("data-label", heads[i].textContent); });
+    });
   }
 
   function returnTable(lines, totalToPay) {
@@ -254,6 +262,7 @@
       body.appendChild(total);
     }
     t.appendChild(body);
+    labelCells(t);
     var wrap = el("div", "tablewrap");
     wrap.tabIndex = 0;
     wrap.appendChild(t);
@@ -379,6 +388,7 @@
       tb.appendChild(tr);
     });
     t.appendChild(tb);
+    labelCells(t);
     var w1 = el("div", "tablewrap");
     w1.tabIndex = 0;
     w1.appendChild(t);
@@ -404,6 +414,7 @@
       rb.appendChild(tr);
     });
     rt.appendChild(rb);
+    labelCells(rt);
     var w2 = el("div", "tablewrap");
     w2.tabIndex = 0;
     w2.appendChild(rt);

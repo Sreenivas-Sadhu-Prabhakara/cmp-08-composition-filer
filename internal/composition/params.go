@@ -109,6 +109,12 @@ var (
 // https://www.gstcouncil.gov.in/sites/default/files/2024-09/central-tax-12-2024-11072024.pdf
 const LastOldGSTR4Year FY = 2023
 
+// ReturnBarYears is how long after its due date a GSTR-4 can still be filed:
+// Finance Act 2023, in force from 1 October 2023, applied on the portal from
+// December 2025. GSTN advisory of 29 October 2025, which names GSTR-4:
+// https://services.gst.gov.in/services/advisoryandreleases/read/540
+const ReturnBarYears = 3
+
 // DefaultParams returns the starting figures for a category. specialState
 // selects the lower goods cap that applies in certain special category States.
 func DefaultParams(c Category, specialState bool) Params {

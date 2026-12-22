@@ -178,3 +178,76 @@ func TestGSTR4LateFeeCountsFromTheDateOfItsYear(t *testing.T) {
 		}
 	}
 }
+
+func said(notes []string, part string) bool { return strings.Contains(strings.Join(notes, " "), part) }
+
+// A shop's goods on a marketplace are taxed in its own hands, so the field for
+// app sales must not swallow them without a word.
+func TestTraderIsWarnedThatAppSalesMustBeServices(t *testing.T) {
+	for _, k := range []struct {
+		c    Category
+		want bool
+	}{{Trader, true}, {Manufacturer, true}, {Restaurant, false}, {Services, false}} {
+		l := New()
+		_ = l.SetBusiness(Business{Category: k.c})
+		_ = l.PutQuarter(2026, 3, Quarter{Taxable: rs(t, "100000"), ECOServices: ptr(rs(t, "400000"))})
+		if got := said(l.CMP08For(2026, 3, day("2027-01-10")).Notes, "you owe the tax on them"); got != k.want {
+			t.Errorf("%s: warned %v", k.c, got)
+		}
+	}
+}
+
+func TestAssumedSplitIsPointedOutWhereverItIsUsed(t *testing.T) {
+	l := New()
+	_ = l.PutQuarter(2026, 3, Quarter{Taxable: rs(t, "1000"), ServicesTaxable: ptr(0), Exempt: rs(t, "500")})
+	if c := l.CMP08For(2026, 3, day("2027-01-10")); !said(c.Notes, "how much of the exempt sales was services") {
+		t.Errorf("half an answer: %v", c.Notes)
+	}
+	// Filed on the old form, which needed no split, but Table 5 of GSTR-4 does.
+	_ = l.PutQuarter(2025, 1, Quarter{Taxable: rs(t, "1000"), PaidOn: "2025-07-10"})
+	_ = l.PutQuarter(2025, 2, Quarter{Taxable: rs(t, "1000"), ServicesTaxable: ptr(0), PaidOn: "2025-10-10"})
+	if g := l.GSTR4For(2025, day("2026-11-01")); !said(g.Warnings, "sales in Apr–Jun was services") {
+		t.Errorf("GSTR-4 on the new lines: %v", g.Warnings)
+	}
+	if g := l.GSTR4For(2025, day("2026-10-31")); said(g.Warnings, "was services") {
+		t.Errorf("GSTR-4 on the old lines: %v", g.Warnings)
+	}
+}
+
+// Moving app sales out of a filed quarter shows what was due, not what was paid.
+func TestAppSalesInAFiledOldQuarterSayWhatWasPaidMayDiffer(t *testing.T) {
+	l := New()
+	_ = l.SetBusiness(Business{Category: Restaurant})
+	_ = l.PutQuarter(2026, 1, Quarter{Taxable: rs(t, "800000"), ECOServices: ptr(rs(t, "200000")), PaidOn: "2026-07-10"})
+	if c := l.CMP08For(2026, 1, day("2026-12-22")); !said(c.Notes, "you paid more tax than shown here") {
+		t.Errorf("CMP-08: %v", c.Notes)
+	}
+	if g := l.GSTR4For(2026, day("2027-04-10")); lineNos(g.Lines) != newNos || !said(g.Warnings, "you paid more tax than shown here") {
+		t.Errorf("GSTR-4: %v", g.Warnings)
+	}
+}
+
+func TestGSTR4OlderThanThreeYearsCannotBeFiled(t *testing.T) {
+	l := New()
+	for asOf, want := range map[string]bool{"2026-04-30": false, "2026-05-01": true} {
+		if got := said(l.GSTR4For(2022, day(asOf)).Warnings, "no longer accepts it"); got != want {
+			t.Errorf("FY 2022-23 on %s: %v", asOf, got)
+		}
+	}
+	_ = l.PutYearMeta(2022, YearMeta{GSTR4FiledOn: "2023-04-20"})
+	if said(l.GSTR4For(2022, day("2026-12-22")).Warnings, "no longer accepts it") {
+		t.Error("a filed return is called too old to file")
+	}
+}
+
+// Someone who typed 30 April to work on FY 2023-24 still has it for every year.
+func TestOwnDueDateIsNamedWithTheRule(t *testing.T) {
+	l := New()
+	l.Params.GSTR4DueMonth, l.Params.GSTR4DueDay = 4, 30
+	if g := l.GSTR4For(2025, day("2026-05-10")); !said(g.Warnings, "The rule for this year is 30 June 2026") {
+		t.Errorf("FY 2025-26: %v", g.Warnings)
+	}
+	if g := l.GSTR4For(2023, day("2024-05-10")); said(g.Warnings, "your own setting") {
+		t.Errorf("FY 2023-24: %v", g.Warnings)
+	}
+}

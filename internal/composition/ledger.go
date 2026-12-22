@@ -82,6 +82,29 @@ func (q Quarter) split(c Category) (taxable, exempt Paise) {
 	return taxable, exempt
 }
 
+// unsaid names the sales whose services part the owner has not given.
+func (q Quarter) unsaid() string {
+	taxable := q.Taxable > 0 && q.ServicesTaxable == nil
+	exempt := q.Exempt > 0 && q.ServicesExempt == nil
+	switch {
+	case taxable && (exempt || q.Exempt == 0):
+		return "these sales"
+	case taxable:
+		return "the taxable sales"
+	case exempt:
+		return "the exempt sales"
+	}
+	return ""
+}
+
+// assumedLine is where split puts sales the owner has said nothing about.
+func assumedLine(c Category) string {
+	if c == Restaurant || c == Services {
+		return "services, on line 1(a)"
+	}
+	return "goods, on line 1"
+}
+
 // Year is one financial year of filings.
 type Year struct {
 	Quarters [4]Quarter `json:"quarters"`
