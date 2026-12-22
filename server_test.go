@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -171,5 +172,49 @@ func TestBusinessParamsAndYear(t *testing.T) {
 	st = decode[stateResponse](t, do(t, srv, http.MethodGet, "/api/state", nil))
 	if len(st.Years) != 1 || st.Years[0] != "2025-26" {
 		t.Errorf("years = %v", st.Years)
+	}
+}
+
+// A data file written by the version before December 2026 opens with the same
+// figures, keeps every setting, and is not rewritten by being opened.
+func TestOpensFileOfPublishedVersion(t *testing.T) {
+	const saved = `{
+  "business": {"name": "Annapoorna", "gstin": "", "category": "restaurant", "specialState": false},
+  "params": {"rateBP": 500, "includeExempt": true, "limit": "15000000.00", "watchPct": 70, "nearPct": 90, "cmp08DueDay": 20,
+    "gstr4DueMonth": %s, "gstr4DueDay": %s, "interestBP": 1800, "lateFeePerDay": "50.00", "lateFeePerDayNil": "20.00",
+    "lateFeeCap": "2000.00", "lateFeeCapNil": "500.00"},
+  "years": {"2025-26": {"quarters": [
+    {"taxable": "800000.00", "exempt": "200000.00", "rcValue": "0.00", "rcIgst": "0.00", "rcCgst": "0.00", "rcSgst": "0.00", "rcCess": "0.00", "paidOn": "2025-07-15"},
+    {"taxable": "0.00", "exempt": "0.00", "rcValue": "0.00", "rcIgst": "0.00", "rcCgst": "0.00", "rcSgst": "0.00", "rcCess": "0.00", "paidOn": ""},
+    {"taxable": "0.00", "exempt": "0.00", "rcValue": "0.00", "rcIgst": "0.00", "rcCgst": "0.00", "rcSgst": "0.00", "rcCess": "0.00", "paidOn": ""},
+    {"taxable": "0.00", "exempt": "0.00", "rcValue": "0.00", "rcIgst": "0.00", "rcCgst": "0.00", "rcSgst": "0.00", "rcCess": "0.00", "paidOn": ""}],
+    "preceding": "0.00", "other": "0.00", "gstr4FiledOn": ""}}
+}`
+	for _, k := range []struct{ month, day, oldMonth, oldDay int }{
+		{6, 30, 4, 30}, // the old default, never touched: the older years get their own date
+		{7, 31, 7, 31}, // a date the owner had typed stays in force for every year
+	} {
+		path := filepath.Join(t.TempDir(), "ledger.json")
+		raw := strings.Replace(strings.Replace(saved, "%s", strconv.Itoa(k.month), 1), "%s", strconv.Itoa(k.day), 1)
+		if err := os.WriteFile(path, []byte(raw), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		store, err := OpenStore(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		store.Read(func(l *composition.Ledger) {
+			p := l.Params
+			if p.WatchPct != 70 || p.CMP08DueDay != 20 || p.GSTR4DueMonth != k.month || p.GSTR4OldDueMonth != k.oldMonth || p.GSTR4OldDueDay != k.oldDay {
+				t.Errorf("params %+v", p)
+			}
+			c := l.CMP08For(2025, 1, fixedToday())
+			if c.TaxPayable.Total() != 5000000 || c.OldOutward == nil || c.OldOutward.Value != 100000000 || len(c.Lines) != 4 {
+				t.Errorf("Q1 %+v", c)
+			}
+		})
+		if after, _ := os.ReadFile(path); string(after) != raw {
+			t.Error("opening the file changed it")
+		}
 	}
 }

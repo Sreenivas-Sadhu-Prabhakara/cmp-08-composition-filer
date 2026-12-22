@@ -14,3 +14,6 @@ GSTR-4-*.json
 *~
 .idea/
 .vscode/
+
+# scratch files of the build
+.tmp/

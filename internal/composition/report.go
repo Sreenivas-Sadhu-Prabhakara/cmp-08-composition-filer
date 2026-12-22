@@ -51,8 +51,16 @@ type CMP08 struct {
 	Quarter   int    `json:"quarter"`
 	Period    string `json:"period"`
 
-	// The four lines of the summary.
-	Outward       Row   `json:"outwardSuppliesInclExempt"`
+	// Lines are the summary as the form has it on the day it is filed.
+	Lines []FormLine `json:"lines"`
+	// OldOutward is line 1 of the form before FormLinesFrom, absent after.
+	OldOutward *Row `json:"outwardSuppliesInclExempt,omitempty"`
+
+	// Outward is the dealer's own supplies: goods and services together,
+	// without those on which an operator pays the tax.
+	Outward       Row   `json:"-"`
+	Services      Row   `json:"-"`
+	ECO           Paise `json:"-"`
 	ReverseCharge Row   `json:"inwardReverseChargeInclImportOfServices"`
 	TaxPayable    Row   `json:"taxPayable"`
 	Interest      Heads `json:"interestPayable"`
@@ -92,6 +100,62 @@ func Interest(amount Paise, rateBP, days int) Paise {
 	return RoundToRupee(Paise(divRound(int64(amount)*int64(rateBP)*int64(days), 10000*365)))
 }
 
+// FormLine is one line of the liability summary: Table 3 of CMP-08 and
+// Table 5 of GSTR-4, which have the same lines.
+type FormLine struct {
+	No    string `json:"line"`
+	Label string `json:"description"`
+	Value *Paise `json:"value,omitempty"`
+	Heads
+}
+
+// newLines says whether a form filed on filedOn has the lines in force from
+// FormLinesFrom. A form not filed yet counts as filed on asOf, or on the first
+// day it can be if that is later.
+func newLines(filedOn string, periodEnd, asOf time.Time) bool {
+	day, _ := ParseDate(filedOn)
+	if day.IsZero() {
+		day = asOf
+		if !day.After(periodEnd) {
+			day = periodEnd.AddDate(0, 0, 1)
+		}
+	}
+	return !day.Before(FormLinesFrom)
+}
+
+// formLines lays the summary out. outward includes services; eco does not
+// belong to either.
+func formLines(isNew bool, outward, services Row, eco Paise, reverse, payable Row, interest, paid Heads) []FormLine {
+	line := func(no, label string, r Row) FormLine { return FormLine{no, label, &r.Value, r.Heads} }
+	out := []FormLine{line("1", "Outward supplies, including exempt", outward)}
+	sum := "Tax payable (1 + 2)"
+	if isNew {
+		// Rounded on the whole first, so the lines add up to the tax payable.
+		goods := Row{outward.Value - services.Value, Heads{CGST: outward.CGST - services.CGST, SGST: outward.SGST - services.SGST}}
+		out = []FormLine{
+			line("1", "Outward supplies of goods, including exempt", goods),
+			line("1(a)", "Outward supplies of services, including exempt, other than those in 1(b)", services),
+			line("1(b)", "Services through an e-commerce operator that pays the tax under section 9(5)", Row{Value: eco}),
+		}
+		sum = "Tax payable (1 + 1(a) + 2)"
+	}
+	out = append(out,
+		line("2", "Inward supplies under reverse charge, incl. import of services", reverse),
+		line("3", sum, payable),
+		FormLine{No: "4", Label: "Interest payable (s. 50)", Heads: interest})
+	if isNew {
+		out = append(out, FormLine{No: "5", Label: "Tax and interest paid", Heads: paid})
+	}
+	return out
+}
+
+const newLinesNote = "These are the lines in force from 1 November 2026 (Notification 05/2026-Central Tax). It does not say which period is the first to use them: check the lines shown on the portal."
+
+// oldECONote explains what happened to eco on a form that had no line for it.
+func oldECONote(eco Paise) string {
+	return fmt.Sprintf("%s of sales on which an operator pays the GST is left out of line 1 and of the tax, because the form had no line for it before 1 November 2026. It counts towards your turnover.", eco.Indian())
+}
+
 // CMP08For computes quarter q of the year as it stands on asOf.
 func (l *Ledger) CMP08For(fy FY, q int, asOf time.Time) CMP08 {
 	p := l.Params
@@ -119,7 +183,15 @@ func (l *Ledger) CMP08For(fy FY, q int, asOf time.Time) CMP08 {
 	out.CGSTExact = headTax(out.Base, p.RateBP)
 	out.SGSTExact = out.CGSTExact
 
-	out.Outward = Row{Value: in.Taxable + in.Exempt, Heads: Heads{CGST: RoundToRupee(out.CGSTExact), SGST: RoundToRupee(out.SGSTExact)}}
+	out.Outward = Row{Value: in.Own(), Heads: Heads{CGST: RoundToRupee(out.CGSTExact), SGST: RoundToRupee(out.SGSTExact)}}
+	svcTaxable, svcExempt := in.split(l.Business.Category)
+	svcBase := svcTaxable
+	if p.IncludeExempt {
+		svcBase += svcExempt
+	}
+	svcTax := RoundToRupee(headTax(svcBase, p.RateBP))
+	out.Services = Row{Value: svcTaxable + svcExempt, Heads: Heads{CGST: svcTax, SGST: svcTax}}
+	out.ECO = deref(in.ECOServices)
 	out.ReverseCharge = Row{Value: in.RCValue, Heads: Heads{in.RCIGST, in.RCCGST, in.RCSGST, in.RCCess}.rounded()}
 	out.TaxPayable = Row{Value: out.Outward.Value + out.ReverseCharge.Value, Heads: out.Outward.Heads.Plus(out.ReverseCharge.Heads)}
 
@@ -155,6 +227,31 @@ func (l *Ledger) CMP08For(fy FY, q int, asOf time.Time) CMP08 {
 		Cess: Interest(t.Cess, p.InterestBP, out.DaysLate),
 	}
 	out.TotalToPay = t.Total() + out.Interest.Total()
+
+	isNew := newLines(in.PaidOn, fy.QuarterEnd(q), asOf)
+	var done Heads
+	if !paid.IsZero() {
+		done = t.Plus(out.Interest)
+	}
+	out.Lines = formLines(isNew, out.Outward, out.Services, out.ECO, out.ReverseCharge, out.TaxPayable, out.Interest, done)
+	if isNew {
+		out.Notes = append(out.Notes, newLinesNote)
+		if in.Own() > 0 && in.ServicesTaxable == nil && in.ServicesExempt == nil {
+			where := "goods, on line 1"
+			if out.Services.Value > 0 {
+				where = "services, on line 1(a)"
+			}
+			out.Notes = append(out.Notes, "You have not said how much of these sales was services. All of it is shown as "+where+".")
+		}
+	} else {
+		out.OldOutward = &out.Outward
+		if out.ECO > 0 {
+			out.Notes = append(out.Notes, oldECONote(out.ECO))
+		}
+	}
+	if l.Business.Category == Restaurant && in.Own() > 0 && in.ECOServices == nil && !fy.QuarterEnd(q).Before(RestaurantECOFrom) {
+		out.Notes = append(out.Notes, "If these sales include orders through a food app that pays the GST itself, the tax shown is too high. Take them out of the sales and enter them under app sales; enter 0 if there were none.")
+	}
 	return out
 }
 
@@ -199,8 +296,8 @@ func capLevel(amount, limit Paise, p Params) string {
 }
 
 // Cap works out the year's position against the turnover cap. Aggregate
-// turnover counts taxable and exempt supplies and turnover under other
-// registrations on the same PAN; inward reverse-charge supplies are not
+// turnover counts taxable and exempt supplies, services on which an operator
+// pays the tax, and turnover under other registrations on the same PAN; inward reverse-charge supplies are not
 // turnover. Other-registration turnover is counted from the first quarter,
 // which warns early rather than late.
 func (l *Ledger) Cap(fy FY) CapStatus {
@@ -211,8 +308,8 @@ func (l *Ledger) Cap(fy FY) CapStatus {
 	running := y.Other
 	last := 0
 	for i, q := range y.Quarters {
-		running += q.Taxable + q.Exempt
-		if q.Taxable+q.Exempt > 0 {
+		running += q.Turnover()
+		if q.Turnover() > 0 {
 			last = i + 1
 		}
 		if out.CrossedIn == 0 && running > p.Limit {
@@ -265,6 +362,8 @@ type GSTR4 struct {
 	// Summary of self-assessed liability as per CMP-08, quarter by quarter.
 	Quarterly []QuarterSummary `json:"selfAssessedLiabilityAsPerCMP08"`
 	Total     QuarterSummary   `json:"selfAssessedLiabilityTotal"`
+	// Lines are Table 5 as it stands from FormLinesFrom, absent before.
+	Lines []FormLine `json:"table5Lines,omitempty"`
 
 	// Tax-rate-wise outward supplies for the year.
 	RateWise []RateRow `json:"rateWiseOutwardSupplies"`
@@ -318,9 +417,11 @@ func (l *Ledger) GSTR4For(fy FY, asOf time.Time) GSTR4 {
 		Quarterly: []QuarterSummary{},
 		Warnings:  []string{},
 	}
-	due := fy.GSTR4Due(p.GSTR4DueMonth, p.GSTR4DueDay)
+	due := fy.GSTR4Due(p)
 	out.Due = due.Format("2006-01-02")
 
+	var outward, services Row
+	var eco Paise
 	rate := RateRow{RatePct: pct(p.RateBP)}
 	out.Total.Period = "Total " + fy.String()
 	for q := 1; q <= 4; q++ {
@@ -338,6 +439,9 @@ func (l *Ledger) GSTR4For(fy FY, asOf time.Time) GSTR4 {
 		out.Total.Tax = out.Total.Tax.Plus(qs.Tax)
 		out.Total.Interest = out.Total.Interest.Plus(qs.Interest)
 
+		outward = Row{outward.Value + c.Outward.Value, outward.Heads.Plus(c.Outward.Heads)}
+		services = Row{services.Value + c.Services.Value, services.Heads.Plus(c.Services.Heads)}
+		eco += c.ECO
 		rate.Value += c.Base
 		rate.CGST += c.Outward.CGST
 		rate.SGST += c.Outward.SGST
@@ -356,6 +460,16 @@ func (l *Ledger) GSTR4For(fy FY, asOf time.Time) GSTR4 {
 		}
 	}
 	out.RateWise = []RateRow{rate}
+	if newLines(y.GSTR4FiledOn, fy.End(), asOf) {
+		payable := Row{outward.Value + out.ReverseCharge.Value, out.Total.Tax}
+		out.Lines = formLines(true, outward, services, eco, out.ReverseCharge, payable, out.Total.Interest, out.Paid)
+		out.Warnings = append(out.Warnings, newLinesNote)
+	} else if eco > 0 {
+		out.Warnings = append(out.Warnings, oldECONote(eco))
+	}
+	if fy <= LastOldGSTR4Year {
+		out.Warnings = append(out.Warnings, "GSTR-4 for years up to "+LastOldGSTR4Year.String()+" was due on 30 April. This tool used 30 June for them until December 2026, so its late fee was too low. If the date was extended for this year, change it under Rates and dates.")
+	}
 	out.Balance = Heads{
 		out.Payable.IGST - out.Paid.IGST, out.Payable.CGST - out.Paid.CGST,
 		out.Payable.SGST - out.Paid.SGST, out.Payable.Cess - out.Paid.Cess,

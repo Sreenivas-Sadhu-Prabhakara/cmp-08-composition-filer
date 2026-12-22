@@ -127,6 +127,8 @@
     byId("p-cmpday").value = p.cmp08DueDay;
     byId("p-g4month").value = p.gstr4DueMonth;
     byId("p-g4day").value = p.gstr4DueDay;
+    byId("p-g4oldmonth").value = p.gstr4OldDueMonth;
+    byId("p-g4oldday").value = p.gstr4OldDueDay;
     byId("p-fee").value = plain(p.lateFeePerDay);
     byId("p-feecap").value = plain(p.lateFeeCap);
     byId("p-feenil").value = plain(p.lateFeePerDayNil);
@@ -196,8 +198,14 @@
   }
 
   var QFIELDS = [
-    ["taxable", "Taxable sales", "everything you sold that is not exempt"],
+    ["taxable", "Taxable sales", "everything you sold that is not exempt, without app sales on which the app pays the GST"],
     ["exempt", "Exempt sales", "loose grain, fresh produce, milk and the like"]
+  ];
+  /* Left empty, these mean "not said", which is not the same as 0. */
+  var SPLITFIELDS = [
+    ["servicesTaxable", "Services in the taxable sales", "part of the figure above"],
+    ["servicesExempt", "Services in the exempt sales", "part of the figure above"],
+    ["ecoServices", "App sales on which the app pays the GST", "not in the figures above; no tax for you, but counted in turnover"]
   ];
   var RCFIELDS = [
     ["rcValue", "Value of purchases under reverse charge"],
@@ -222,7 +230,7 @@
     return f;
   }
 
-  function returnTable(c) {
+  function returnTable(lines, totalToPay) {
     var t = el("table", "breakdown cmp");
     var head = el("tr");
     ["", "Value", "IGST", "CGST", "SGST/UTGST", "Cess"].forEach(function (h, i) { head.appendChild(el("th", i ? "num" : null, h)); });
@@ -236,19 +244,18 @@
       [r.value, r.igst, r.cgst, r.sgst, r.cess].forEach(function (v) { tr.appendChild(el("td", "num", v === undefined ? "" : inr(v))); });
       body.appendChild(tr);
     }
-    row("1. Outward supplies, including exempt", c.outwardSuppliesInclExempt);
-    row("2. Inward supplies under reverse charge, incl. import of services", c.inwardReverseChargeInclImportOfServices);
-    row("3. Tax payable (1 + 2)", c.taxPayable, "sub");
-    var i = c.interestPayable;
-    row("4. Interest payable (s. 50)", { igst: i.igst, cgst: i.cgst, sgst: i.sgst, cess: i.cess });
-    var total = el("tr", "total");
-    total.appendChild(el("td", null, "Total to pay"));
-    var cell = el("td", "num", inr(c.totalToPay));
-    cell.colSpan = 5;
-    total.appendChild(cell);
-    body.appendChild(total);
+    lines.forEach(function (l) { row(l.line + (/\)$/.test(l.line) ? " " : ". ") + l.description, l, l.line === "3" ? "sub" : null); });
+    if (totalToPay !== undefined) {
+      var total = el("tr", "total");
+      total.appendChild(el("td", null, "Total to pay"));
+      var cell = el("td", "num", inr(totalToPay));
+      cell.colSpan = 5;
+      total.appendChild(cell);
+      body.appendChild(total);
+    }
     t.appendChild(body);
     var wrap = el("div", "tablewrap");
+    wrap.tabIndex = 0;
     wrap.appendChild(t);
     return wrap;
   }
@@ -281,6 +288,18 @@
       row.appendChild(paid);
       form.appendChild(row);
 
+      var split = el("details", "rc");
+      if (state.business.category === "restaurant" || SPLITFIELDS.some(function (f) { return input[f[0]] !== undefined; })) split.open = true;
+      split.appendChild(el("summary", null, "Services, and sales through an app that pays the GST (separate lines from 1 November 2026)"));
+      var splitrow = el("div", "row3");
+      SPLITFIELDS.forEach(function (f) {
+        var field = moneyField("q" + q + "-" + f[0], f[1], f[2], input[f[0]]);
+        if (input[f[0]] === "0.00") field.querySelector("input").value = "0";
+        splitrow.appendChild(field);
+      });
+      split.appendChild(splitrow);
+      form.appendChild(split);
+
       var rc = el("details", "rc");
       if (input.rcValue !== "0.00") rc.open = true;
       rc.appendChild(el("summary", null, "Purchases under reverse charge (rare for a kirana)"));
@@ -301,7 +320,7 @@
       form.addEventListener("submit", function (e) { e.preventDefault(); saveQuarter(q); });
       card.appendChild(form);
 
-      card.appendChild(returnTable(c));
+      card.appendChild(returnTable(c.lines, c.totalToPay));
       card.appendChild(el("p", "workings", "Workings: tax base " + inr(c.taxBase) + " × " + c.compositionRate +
         " = CGST " + inr(c.cgstBeforeRounding) + " + SGST " + inr(c.sgstBeforeRounding) +
         ", each rounded to the rupee (CGST Act s. 170)."));
@@ -322,6 +341,10 @@
     var body = { fy: fy(), q: q, quarter: {} };
     try {
       QFIELDS.concat(RCFIELDS).forEach(function (f) { body.quarter[f[0]] = money("q" + q + "-" + f[0], "Q" + q + " " + f[1].toLowerCase()); });
+      SPLITFIELDS.forEach(function (f) {
+        var id = "q" + q + "-" + f[0];
+        if (byId(id).value.trim()) body.quarter[f[0]] = money(id, "Q" + q + " " + f[1].toLowerCase());
+      });
     } catch (err) { fail(err); return; }
     body.quarter.paidOn = byId("q" + q + "-paidOn").value;
     api("PUT", "api/quarter", body).then(function () {
@@ -357,8 +380,14 @@
     });
     t.appendChild(tb);
     var w1 = el("div", "tablewrap");
+    w1.tabIndex = 0;
     w1.appendChild(t);
     box.appendChild(w1);
+
+    if (g.table5Lines) {
+      box.appendChild(el("h3", "sub", "Table 5, the year's totals on the lines in force from 1 November 2026"));
+      box.appendChild(returnTable(g.table5Lines));
+    }
 
     box.appendChild(el("h3", "sub", "Rate-wise outward supplies"));
     var rt = el("table", "breakdown");
@@ -376,6 +405,7 @@
     });
     rt.appendChild(rb);
     var w2 = el("div", "tablewrap");
+    w2.tabIndex = 0;
     w2.appendChild(rt);
     box.appendChild(w2);
 
@@ -453,6 +483,8 @@
         cmp08DueDay: parseInt(byId("p-cmpday").value, 10),
         gstr4DueMonth: parseInt(byId("p-g4month").value, 10),
         gstr4DueDay: parseInt(byId("p-g4day").value, 10),
+        gstr4OldDueMonth: parseInt(byId("p-g4oldmonth").value, 10),
+        gstr4OldDueDay: parseInt(byId("p-g4oldday").value, 10),
         interestBP: pctToBP(byId("p-interest").value),
         lateFeePerDay: money("p-fee", "Late fee per day"),
         lateFeePerDayNil: money("p-feenil", "Nil late fee per day"),

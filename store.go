@@ -47,6 +47,7 @@ func OpenStore(path string) (*Store, error) {
 		return s, nil
 	}
 	loaded := composition.New()
+	loaded.Params.GSTR4OldDueMonth = 0 // so Normalise can tell a file saved without it
 	if err := json.Unmarshal(raw, loaded); err != nil {
 		return nil, fmt.Errorf("the data file %s is not valid JSON: %w", absolute, err)
 	}

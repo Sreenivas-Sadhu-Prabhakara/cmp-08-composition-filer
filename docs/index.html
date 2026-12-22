@@ -40,7 +40,8 @@
     <h2>What it does</h2>
     <ol class="steps">
       <li><strong>Works out the quarter's tax.</strong> Taxable sales × the composition rate, split equally into CGST and SGST/UTGST, each rounded to the rupee. For a trader, exempt sales (loose grain, fresh vegetables, milk) are reported but carry no tax; for a manufacturer or restaurant they are part of the base.</li>
-      <li><strong>Lays out the CMP-08.</strong> The four lines of the summary — outward supplies including exempt, inward supplies under reverse charge, tax payable, interest — across IGST, CGST, SGST/UTGST and cess, with the due date and whether you are on time.</li>
+      <li><strong>Lays out the CMP-08.</strong> Outward supplies, inward supplies under reverse charge, tax payable and interest, across IGST, CGST, SGST/UTGST and cess, with the due date and whether you are on time. Statements filed from 1 November 2026 get the new lines: goods on 1, services on 1(a), and on 1(b) services through an app that pays the GST itself. Earlier ones keep the single outward line.</li>
+      <li><strong>Keeps app sales apart.</strong> When a food-delivery app pays the GST on an order, you owe no composition tax on it. Enter those sales in their own field: they are left out of the tax and still count towards the cap.</li>
       <li><strong>Adds interest when you pay late.</strong> 18% a year on the tax, for each day past the due date. If a quarter is still unpaid, it shows the interest to today.</li>
       <li><strong>Prepares the GSTR-4.</strong> The year's liability quarter by quarter from your CMP-08s, the rate-wise outward supplies, what was paid, what is still owed, and the late fee if the return goes in after the due date.</li>
       <li><strong>Watches the cap.</strong> A running total of the year's aggregate turnover against the cap, warnings at 80% and 90%, a projection of where the year will close at the pace so far, and — if you cross it — what changes and from when.</li>
@@ -57,15 +58,17 @@ Paid 10 days late: interest 18% a year
   SGST                                ₹30
 Total to pay                        ₹12,406
 
-CMP-08 line 1, outward supplies incl. exempt: value ₹15,34,567.89</pre>
+CMP-08 line 1, outward supplies incl. exempt: value ₹15,34,567.89
+(the form as it was in July 2025)</pre>
     <p>The same figures, for each quarter, feed the GSTR-4 summary, and every quarter's turnover moves the cap meter.</p>
 
     <h2>The rules it implements</h2>
     <p><strong>The composition levy</strong> — CGST Act 2017, section 10, and CGST Rules 2017, rule 7. A trader pays 1% of the turnover of taxable supplies in the State (0.5% CGST + 0.5% SGST); a manufacturer 1% of turnover in the State; a restaurant 5%. A service provider who takes the section 10(2A) option (Notification 2/2019-Central Tax (Rate)) pays 6% with a ₹50 lakh limit.</p>
     <p><strong>The cap</strong> — the scheme is open to a person whose aggregate turnover in the preceding financial year did not exceed ₹1.5 crore (section 10(1); Notification 14/2019-Central Tax), lower in certain special category States. The option lapses from the day the year's aggregate turnover crosses the limit (section 10(3)), and the change is intimated on GST CMP-04 (rule 6(2)). Aggregate turnover (section 2(6)) counts taxable and exempt supplies across every registration on the same PAN, and not inward supplies under reverse charge.</p>
-    <p><strong>The returns</strong> — rule 62: CMP-08 by the 18th of the month after each quarter, and the annual GSTR-4 after the year (30 June from FY 2024-25; 30 April for earlier years).</p>
+    <p><strong>The returns</strong> — rule 62: CMP-08 by the 18th of the month after each quarter, and the annual GSTR-4 after the year (30 June from FY 2024-25; 30 April for earlier years; the tool picks by year). Table 3 of CMP-08 and Table 5 of GSTR-4 were replaced from 1 November 2026 by <a href="https://taxguru.in/wp-content/uploads/2026/10/central-tax-notification-no-05-2026-gst-rules-amended-for-2026-27.pdf">Notification 05/2026-Central Tax</a>. It does not say which period is the first to use the new lines, so check the lines shown on the portal.</p>
+    <p><strong>Sales through an app</strong> — where the e-commerce operator is the one liable under section 9(5), as for restaurant service since 1 January 2022 (<a href="https://www.gstcouncil.gov.in/sites/default/files/2024-06/circular-167-2021-gst.pdf">Circular 167/23/2021-GST</a>), the composition taxpayer pays no tax on those sales but counts them in aggregate turnover.</p>
     <p><strong>Interest and rounding</strong> — interest on tax paid late under section 50 at 18% a year; every amount payable rounded to the nearest rupee under section 170.</p>
-    <div class="note"><p>Every rate, the cap, the warning levels, both due dates, the interest rate and the GSTR-4 late fee (₹50 a day, ₹20 for a nil return, capped at ₹2,000 and ₹500 by default) are editable in the tool, because they change by notification. Check current rules on the GST portal before you pay.</p></div>
+    <div class="note"><p>Every rate, the cap, the warning levels, the due dates, the interest rate and the GSTR-4 late fee (₹50 a day, ₹20 for a nil return, capped at ₹2,000 and ₹500 by default) are editable in the tool, because they change by notification. Check current rules on the GST portal before you pay.</p></div>
 
     <h2>Install &amp; run</h2>
     <p>One binary, nothing outside the Go standard library. With Go 1.25 or later:</p>
@@ -94,7 +97,7 @@ go test ./...</pre>
 
     <h2>What it does not do</h2>
     <div class="note">
-      <p>It files nothing and connects to no government system: you log in to the GST portal and enter the figures yourself. It does not work out the normal-scheme tax for the part of a year after the cap is crossed, does not check whether your goods are ones a composition dealer may not deal in, does not test the other conditions of the scheme (no inter-State outward supplies of goods, no e-commerce supplies of goods, the limit on other services), and does not prepare the inward-supplies tables of GSTR-4 from your purchase register. It is not tax advice.</p>
+      <p>It files nothing and connects to no government system: you log in to the GST portal and enter the figures yourself. It does not work out the normal-scheme tax for the part of a year after the cap is crossed, does not check whether your goods are ones a composition dealer may not deal in, does not test the other conditions of the scheme (no inter-State outward supplies of goods, no services through an e-commerce operator that must collect tax at source, though goods through one are allowed within your State; the limit on other services), and does not prepare the inward-supplies tables of GSTR-4 from your purchase register. It is not tax advice.</p>
     </div>
 
   </div>

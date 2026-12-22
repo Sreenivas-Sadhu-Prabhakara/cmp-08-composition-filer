@@ -65,9 +65,13 @@ type Params struct {
 	// is filed and the tax paid.
 	CMP08DueDay int `json:"cmp08DueDay"`
 	// GSTR4DueMonth and GSTR4DueDay are the date after the financial year by
-	// which GSTR-4 is filed.
+	// which GSTR-4 is filed, from FY 2024-25 on.
 	GSTR4DueMonth int `json:"gstr4DueMonth"`
 	GSTR4DueDay   int `json:"gstr4DueDay"`
+	// GSTR4OldDueMonth and GSTR4OldDueDay are the same for the years up to
+	// LastOldGSTR4Year.
+	GSTR4OldDueMonth int `json:"gstr4OldDueMonth"`
+	GSTR4OldDueDay   int `json:"gstr4OldDueDay"`
 	// InterestBP is the yearly interest rate on tax paid late, in basis points.
 	InterestBP int `json:"interestBP"`
 	// Late fee for a GSTR-4 filed late: per day, and the most it can reach,
@@ -84,6 +88,27 @@ const (
 	crore Paise = 100 * lakh
 )
 
+// Rules that changed on a date. Each is stated here and nowhere else in the code.
+var (
+	// FormLinesFrom is the day Table 3 of CMP-08 and Table 5 of GSTR-4 were
+	// replaced: Notification 05/2026-Central Tax, 26 October 2026, paras 27
+	// and 50. It does not say which period is the first to use the new lines.
+	// https://taxguru.in/wp-content/uploads/2026/10/central-tax-notification-no-05-2026-gst-rules-amended-for-2026-27.pdf
+	FormLinesFrom = date(2026, time.November, 1)
+
+	// RestaurantECOFrom is the day e-commerce operators became liable for the
+	// GST on restaurant service sold through them (CGST Act s. 9(5)):
+	// Notification 17/2021-Central Tax (Rate), Circular 167/23/2021-GST.
+	// https://www.gstcouncil.gov.in/sites/default/files/2024-06/circular-167-2021-gst.pdf
+	RestaurantECOFrom = date(2022, time.January, 1)
+)
+
+// LastOldGSTR4Year is the last financial year whose GSTR-4 was due on 30 April.
+// From FY 2024-25 it is 30 June: rule 62(1), proviso added by Notification
+// 12/2024-Central Tax, 10 July 2024.
+// https://www.gstcouncil.gov.in/sites/default/files/2024-09/central-tax-12-2024-11072024.pdf
+const LastOldGSTR4Year FY = 2023
+
 // DefaultParams returns the starting figures for a category. specialState
 // selects the lower goods cap that applies in certain special category States.
 func DefaultParams(c Category, specialState bool) Params {
@@ -95,6 +120,8 @@ func DefaultParams(c Category, specialState bool) Params {
 		CMP08DueDay:      18,
 		GSTR4DueMonth:    6,
 		GSTR4DueDay:      30,
+		GSTR4OldDueMonth: 4,
+		GSTR4OldDueDay:   30,
 		InterestBP:       1800,
 		LateFeePerDay:    50 * 100,
 		LateFeePerDayNil: 20 * 100,
@@ -136,13 +163,15 @@ func (p Params) Validate() error {
 	case p.LateFeePerDay < 0 || p.LateFeePerDayNil < 0 || p.LateFeeCap < 0 || p.LateFeeCapNil < 0:
 		return errors.New("late fees cannot be negative")
 	}
-	if p.GSTR4DueMonth < 1 || p.GSTR4DueMonth > 12 {
-		return errors.New("the GSTR-4 due month must be between 1 and 12")
-	}
-	// 2001 is not a leap year, so 29 February is refused as it should be.
-	d := time.Date(2001, time.Month(p.GSTR4DueMonth), p.GSTR4DueDay, 0, 0, 0, 0, time.UTC)
-	if p.GSTR4DueDay < 1 || d.Day() != p.GSTR4DueDay {
-		return fmt.Errorf("day %d does not exist in month %d", p.GSTR4DueDay, p.GSTR4DueMonth)
+	for _, due := range [][2]int{{p.GSTR4DueMonth, p.GSTR4DueDay}, {p.GSTR4OldDueMonth, p.GSTR4OldDueDay}} {
+		month, day := due[0], due[1]
+		if month < 1 || month > 12 {
+			return errors.New("the GSTR-4 due month must be between 1 and 12")
+		}
+		// 2001 is not a leap year, so 29 February is refused as it should be.
+		if d := date(2001, time.Month(month), day); day < 1 || d.Day() != day {
+			return fmt.Errorf("day %d does not exist in month %d", day, month)
+		}
 	}
 	return nil
 }

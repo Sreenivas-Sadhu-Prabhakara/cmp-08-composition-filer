@@ -47,7 +47,7 @@ label.check input { margin-top: 4px; }
   border: 1px solid var(--line-2); background: var(--surface-2); color: var(--ink-2); letter-spacing: 0; }
 .chip::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: var(--ink-3); }
 .chip.red { color: var(--bad); } .chip.red::before { background: var(--bad); }
-.chip.amber { color: var(--warn); } .chip.amber::before { background: var(--warn); }
+.chip.amber { color: color-mix(in srgb, var(--warn) 80%, var(--ink)); } .chip.amber::before { background: var(--warn); }
 .chip.green { color: var(--ok); } .chip.green::before { background: var(--ok); }
 
 .quarters { display: grid; gap: 18px; }

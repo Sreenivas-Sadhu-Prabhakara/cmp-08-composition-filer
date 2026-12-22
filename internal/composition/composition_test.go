@@ -126,8 +126,15 @@ func TestFinancialYear(t *testing.T) {
 			t.Errorf("CMP08Due(%d) = %s", q, got)
 		}
 	}
-	if got := fy.GSTR4Due(6, 30).Format("2006-01-02"); got != "2026-06-30" {
+	if got := fy.GSTR4Due(DefaultParams(Trader, false)).Format("2006-01-02"); got != "2026-06-30" {
 		t.Errorf("GSTR4Due = %s", got)
+	}
+	// The due date moved from 30 April to 30 June between these two years.
+	if got := FY(2023).GSTR4Due(DefaultParams(Trader, false)).Format("2006-01-02"); got != "2024-04-30" {
+		t.Errorf("GSTR4Due 2023-24 = %s", got)
+	}
+	if got := FY(2024).GSTR4Due(DefaultParams(Trader, false)).Format("2006-01-02"); got != "2025-06-30" {
+		t.Errorf("GSTR4Due 2024-25 = %s", got)
 	}
 	if FYOf(day("2026-03-31")) != 2025 || FYOf(day("2026-04-01")) != 2026 {
 		t.Error("FYOf is wrong at the year boundary")

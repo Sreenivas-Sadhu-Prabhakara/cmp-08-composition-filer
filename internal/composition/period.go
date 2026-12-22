@@ -62,9 +62,12 @@ func (f FY) CMP08Due(q, day int) time.Time {
 }
 
 // GSTR4Due is the date by which the year's GSTR-4 is filed, in the calendar
-// year the financial year ends.
-func (f FY) GSTR4Due(month, day int) time.Time {
-	return date(int(f)+1, time.Month(month), day)
+// year the financial year ends: 30 June, or 30 April up to LastOldGSTR4Year.
+func (f FY) GSTR4Due(p Params) time.Time {
+	if f <= LastOldGSTR4Year {
+		return date(int(f)+1, time.Month(p.GSTR4OldDueMonth), p.GSTR4OldDueDay)
+	}
+	return date(int(f)+1, time.Month(p.GSTR4DueMonth), p.GSTR4DueDay)
 }
 
 func date(y int, m time.Month, d int) time.Time { return time.Date(y, m, d, 0, 0, 0, 0, time.UTC) }

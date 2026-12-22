@@ -84,7 +84,7 @@
     <form id="year-form">
       <div class="row3">
         <div class="field">
-          <label for="y-preceding">Last year's aggregate turnover <span class="hint">decides eligibility</span></label>
+          <label for="y-preceding">Last year's aggregate turnover <span class="hint">decides eligibility; include app sales</span></label>
           <div class="inp has-pre"><span class="pre">₹</span><input type="text" inputmode="decimal" id="y-preceding"></div>
         </div>
         <div class="field">
@@ -127,8 +127,12 @@
       </div>
       <div class="row3">
         <div class="field"><label for="p-cmpday">CMP-08 due day of the month after the quarter</label><div class="inp"><input type="number" id="p-cmpday" min="1" max="28"></div></div>
-        <div class="field"><label for="p-g4month">GSTR-4 due month after the year</label><div class="inp"><input type="number" id="p-g4month" min="1" max="12"></div></div>
-        <div class="field"><label for="p-g4day">GSTR-4 due day</label><div class="inp"><input type="number" id="p-g4day" min="1" max="31"></div></div>
+        <div class="field"><label for="p-g4month">GSTR-4 due month after the year, FY 2024-25 on</label><div class="inp"><input type="number" id="p-g4month" min="1" max="12"></div></div>
+        <div class="field"><label for="p-g4day">GSTR-4 due day, FY 2024-25 on</label><div class="inp"><input type="number" id="p-g4day" min="1" max="31"></div></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="p-g4oldmonth">GSTR-4 due month, years up to FY 2023-24 <span class="hint">change it if that year was extended</span></label><div class="inp"><input type="number" id="p-g4oldmonth" min="1" max="12"></div></div>
+        <div class="field"><label for="p-g4oldday">GSTR-4 due day, years up to FY 2023-24</label><div class="inp"><input type="number" id="p-g4oldday" min="1" max="31"></div></div>
       </div>
       <div class="row2">
         <div class="field"><label for="p-fee">GSTR-4 late fee per day / cap <span class="hint">CGST + SGST together · check current rules</span></label>

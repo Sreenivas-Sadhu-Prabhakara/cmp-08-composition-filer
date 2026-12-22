@@ -19,11 +19,22 @@ type Business struct {
 // Quarter is what the owner enters for one quarter. Every figure is the
 // quarter's total, from the sales and purchase registers.
 type Quarter struct {
-	// Taxable is the value of taxable outward supplies in the State.
+	// Taxable is the value of taxable outward supplies in the State, without
+	// ECOServices.
 	Taxable Paise `json:"taxable"`
 	// Exempt is the value of exempt outward supplies — loose grain, fresh
 	// vegetables, milk and the like for a kirana.
 	Exempt Paise `json:"exempt"`
+	// ServicesTaxable and ServicesExempt are how much of Taxable and of Exempt
+	// was services. CMP-08 has had a line for them since FormLinesFrom. nil
+	// means the owner has not said, and the category decides (see split).
+	ServicesTaxable *Paise `json:"servicesTaxable,omitempty"`
+	ServicesExempt  *Paise `json:"servicesExempt,omitempty"`
+	// ECOServices is services sold through an e-commerce operator that pays
+	// the GST itself (CGST Act s. 9(5)), such as restaurant orders through a
+	// food app. No composition tax, but part of aggregate turnover. nil means
+	// the owner has not said.
+	ECOServices *Paise `json:"ecoServices,omitempty"`
 	// RCValue is the value of inward supplies on which the dealer pays tax
 	// under reverse charge, including import of services. The tax on these
 	// is at the normal rate for each supply, so the owner enters it.
@@ -39,6 +50,36 @@ type Quarter struct {
 // Empty is true when nothing has been entered for the quarter.
 func (q Quarter) Empty() bool {
 	return q == Quarter{}
+}
+
+func deref(p *Paise) Paise {
+	if p == nil {
+		return 0
+	}
+	return *p
+}
+
+// Own is the outward supplies the dealer pays the composition tax on or
+// reports as exempt.
+func (q Quarter) Own() Paise { return q.Taxable + q.Exempt }
+
+// Turnover is what the quarter adds to aggregate turnover.
+func (q Quarter) Turnover() Paise { return q.Own() + deref(q.ECOServices) }
+
+// split gives the services part of the taxable and exempt sales. Where the
+// owner has not said, a restaurant or a service provider is taken to sell
+// services, and a trader or manufacturer goods.
+func (q Quarter) split(c Category) (taxable, exempt Paise) {
+	if c == Restaurant || c == Services {
+		taxable, exempt = q.Taxable, q.Exempt
+	}
+	if q.ServicesTaxable != nil {
+		taxable = *q.ServicesTaxable
+	}
+	if q.ServicesExempt != nil {
+		exempt = *q.ServicesExempt
+	}
+	return taxable, exempt
 }
 
 // Year is one financial year of filings.
@@ -72,6 +113,14 @@ func New() *Ledger {
 func (l *Ledger) Normalise() {
 	if _, err := ParseCategory(string(l.Business.Category)); err != nil {
 		l.Business.Category = Trader
+	}
+	if l.Params.GSTR4OldDueMonth == 0 {
+		// Saved before the tool kept a date for the older years. Someone who
+		// had moved the one date then keeps it for those years.
+		l.Params.GSTR4OldDueMonth, l.Params.GSTR4OldDueDay = 4, 30
+		if p := l.Params; p.GSTR4DueMonth != 6 || p.GSTR4DueDay != 30 {
+			l.Params.GSTR4OldDueMonth, l.Params.GSTR4OldDueDay = p.GSTR4DueMonth, p.GSTR4DueDay
+		}
 	}
 	if l.Params.Validate() != nil {
 		l.Params = DefaultParams(l.Business.Category, l.Business.SpecialState)
@@ -153,6 +202,13 @@ func (l *Ledger) PutQuarter(fy FY, q int, in Quarter) error {
 	}
 	if in.RCValue == 0 && (in.RCIGST|in.RCCGST|in.RCSGST|in.RCCess) != 0 {
 		return errors.New("reverse-charge tax was entered without the value of the supplies it is on")
+	}
+	if deref(in.ServicesTaxable) > in.Taxable || deref(in.ServicesExempt) > in.Exempt {
+		return errors.New("the services part cannot be more than the sales it is part of")
+	}
+	if deref(in.ECOServices) > 0 && l.Business.Category == Restaurant && fy.QuarterEnd(q).Before(RestaurantECOFrom) {
+		return fmt.Errorf("before %s the restaurant itself paid the tax on orders through an app: enter them as taxable sales",
+			RestaurantECOFrom.Format("2 January 2006"))
 	}
 	l.year(fy, true).Quarters[q-1] = in
 	return nil
